@@ -118,47 +118,50 @@ app.post('/api/chat', async (req, res) => {
     return;
   }
 
-  // Always fetch fresh Google Sheets rows on every new customer request
-  const sheets = await fetchLiveSheetsKnowledge();
-  const knowledgeBlock = formatKnowledgeForPrompt(sheets.entries);
-
-  // Build stateless multi-turn conversation replay (limit last 16 messages for clean context)
-  const sanitizedHistory = rawHistory
-    .filter(
-      (item) =>
-        item &&
-        (item.role === 'user' || item.role === 'assistant') &&
-        typeof item.content === 'string' &&
-        item.content.trim().length > 0
-    )
-    .slice(-16);
-
-  const inputSteps: Array<
-    | { type: 'user_input'; content: Array<{ type: 'text'; text: string }> }
-    | { type: 'model_output'; content: Array<{ type: 'text'; text: string }> }
-  > = sanitizedHistory.map((item) =>
-    item.role === 'user'
-      ? { type: 'user_input', content: [{ type: 'text', text: item.content }] }
-      : { type: 'model_output', content: [{ type: 'text', text: item.content }] }
-  );
-
-  const categoryHint =
-    activeCategory && activeCategory !== 'all'
-      ? `Текущая выбранная категория интерфейса: ${activeCategory}\n\n`
-      : '';
-
-  const finalTurnText = `${knowledgeBlock}\n\n${categoryHint}Запрос клиента:\n${message}`;
-  inputSteps.push({
-    type: 'user_input',
-    content: [{ type: 'text', text: finalTurnText }],
-  });
-
   try {
+    // Always fetch fresh Google Sheets rows on every new customer request
+    const sheets = await fetchLiveSheetsKnowledge();
+    const knowledgeBlock = formatKnowledgeForPrompt(sheets.entries);
+
+    // Build stateless multi-turn conversation replay (limit last 16 messages for clean context)
+    const sanitizedHistory = rawHistory
+      .filter(
+        (item) =>
+          item &&
+          (item.role === 'user' || item.role === 'assistant') &&
+          typeof item.content === 'string' &&
+          item.content.trim().length > 0
+      )
+      .slice(-16);
+
+    const inputSteps: Array<
+      | { type: 'user_input'; content: Array<{ type: 'text'; text: string }> }
+      | { type: 'model_output'; content: Array<{ type: 'text'; text: string }> }
+    > = sanitizedHistory.map((item) =>
+      item.role === 'user'
+        ? { type: 'user_input', content: [{ type: 'text', text: item.content }] }
+        : { type: 'model_output', content: [{ type: 'text', text: item.content }] }
+    );
+
+    const categoryHint =
+      activeCategory && activeCategory !== 'all'
+        ? `Текущая выбранная категория интерфейса: ${activeCategory}\n\n`
+        : '';
+
+    const finalTurnText = `${knowledgeBlock}\n\n${categoryHint}Запрос клиента:\n${message}`;
+    inputSteps.push({
+      type: 'user_input',
+      content: [{ type: 'text', text: finalTurnText }],
+    });
+
     const ai = getGeminiClient();
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction: SYSTEM_INSTRUCTION,
       input: inputSteps,
+      generation_config: {
+        thinking_level: 'low',
+      },
       store: false,
     });
 
@@ -204,6 +207,21 @@ app.post('/api/chat', async (req, res) => {
 
     res.status(statusCode).json({ error: userFacingError });
   }
+});
+
+// Always return JSON for unmatched /api/* routes
+app.all('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'Запрошенный метод API не найден.' });
+});
+
+// Global Express JSON error handler (prevents HTML error pages on /api/*)
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (req.path.startsWith('/api/')) {
+    const msg = err instanceof Error ? err.message : 'Внутренняя ошибка сервера.';
+    res.status(500).json({ error: msg });
+    return;
+  }
+  next(err);
 });
 
 async function startServer() {

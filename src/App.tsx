@@ -30,6 +30,18 @@ function createWelcomeMessage(): ChatMessage {
   };
 }
 
+async function readJsonSafely<T>(response: Response): Promise<T | null> {
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return null;
+  }
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
   const [inputValue, setInputValue] = useState('');
@@ -49,8 +61,10 @@ export default function App() {
   const fetchSheets = useCallback(async () => {
     try {
       const response = await fetch('/api/sheets', { cache: 'no-store' });
-      const data = (await response.json()) as SheetsResponse;
-      setSheetsState(data);
+      const data = await readJsonSafely<SheetsResponse>(response);
+      if (data) {
+        setSheetsState(data);
+      }
     } catch {
       // Keep UI quiet on background read failure
     }
@@ -108,12 +122,14 @@ export default function App() {
           }),
         });
 
-        const data = (await response.json()) as Partial<ChatApiResponse> & { error?: string };
+        const data = await readJsonSafely<Partial<ChatApiResponse> & { error?: string }>(response);
 
-        if (!response.ok || !data.reply) {
-          throw new Error(
-            data.error || 'Не удалось получить ответ от консультанта. Попробуйте ещё раз.'
-          );
+        if (!response.ok || !data?.reply) {
+          const fallbackError =
+            response.status === 502 || response.status === 503 || response.status === 504
+              ? 'Сервер не успел обработать запрос. Пожалуйста, отправьте сообщение ещё раз.'
+              : 'Не удалось получить ответ от консультанта. Попробуйте ещё раз.';
+          throw new Error(data?.error || fallbackError);
         }
 
         const assistantMessage: ChatMessage = {
