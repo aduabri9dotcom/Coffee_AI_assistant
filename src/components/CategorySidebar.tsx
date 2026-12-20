@@ -31,10 +31,10 @@ export function CategorySidebar({
   return (
     <aside
       aria-label="Категории консультации"
-      className="flex h-full flex-col bg-[#F3ECE1]/80 px-5 py-6 lg:border-r lg:border-[#E2D6C3]"
+      className="flex h-full flex-col bg-[#F3ECE1]/80 px-3.5 py-5 sm:px-5 sm:py-6 lg:border-r lg:border-[#E2D6C3]"
     >
       <div className="min-h-0 flex-1 overflow-y-auto coffee-scroll pr-1">
-        <div className="mb-5 px-2">
+        <div className="mb-4 px-1.5 sm:mb-5 sm:px-2">
           <h2 className="font-display text-[22px] font-semibold leading-tight text-[#2B1D14]">
             Темы беседы
           </h2>
@@ -53,7 +53,7 @@ export function CategorySidebar({
                 key={category.id}
                 type="button"
                 onClick={() => onSelectCategory(category, category.id !== 'all')}
-                className={`group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34] ${
+                className={`group flex min-h-[48px] w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34] ${
                   isActive
                     ? 'bg-[#2B1D14] text-[#FFFDF9]'
                     : 'text-[#2B1D14] hover:bg-[#E9DEC9]/75'
@@ -70,11 +70,11 @@ export function CategorySidebar({
                 </span>
 
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold leading-snug">
+                  <span className="block text-[14px] font-semibold leading-snug lg:truncate">
                     {category.title}
                   </span>
                   <span
-                    className={`mt-0.5 block truncate text-[12.5px] leading-snug ${
+                    className={`mt-0.5 block text-[12.5px] leading-snug lg:truncate ${
                       isActive ? 'text-[#E9DEC9]/80' : 'text-[#6C5849]'
                     }`}
                   >

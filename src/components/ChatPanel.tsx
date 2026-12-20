@@ -58,7 +58,7 @@ export function ChatPanel({
       className="flex h-full min-h-0 flex-col bg-[#FAF6F0]"
     >
       {/* Subtle dialog header */}
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E2D6C3] bg-[#FFFDF9]/80 px-5 py-3.5 sm:px-7">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E2D6C3] bg-[#FFFDF9]/80 px-3.5 py-2.5 sm:gap-4 sm:px-7 sm:py-3.5">
         <div className="min-w-0">
           <span className="block truncate text-[13px] font-semibold text-[#2B1D14]">
             {activeCategoryTitle}
@@ -69,9 +69,9 @@ export function ChatPanel({
           type="button"
           onClick={onResetConversation}
           disabled={isLoading || messages.length <= 1}
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#6C5849] transition-colors hover:bg-[#F3ECE1] hover:text-[#2B1D14] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#8B5A34]"
+          className="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[12px] font-medium text-[#6C5849] transition-colors hover:bg-[#F3ECE1] hover:text-[#2B1D14] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#8B5A34] sm:px-2.5 sm:text-[12.5px]"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
           <span>Сбросить чат</span>
         </button>
       </div>
@@ -161,10 +161,10 @@ export function ChatPanel({
       </div>
 
       {/* Quick prompts + composer */}
-      <div className="shrink-0 border-t border-[#E2D6C3] bg-[#FFFDF9]/90 px-4 pt-3 pb-3.5 sm:px-7 sm:pb-4">
+      <div className="shrink-0 border-t border-[#E2D6C3] bg-[#FFFDF9]/90 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:pt-3 sm:pb-4">
         <div className="mx-auto w-full max-w-[740px]">
           <div
-            className="mb-2.5 flex gap-2 overflow-x-auto pb-0.5 coffee-scroll"
+            className="mb-2.5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
             aria-label="Быстрые запросы"
           >
             {QUICK_PROMPTS.map((item) => (
@@ -173,7 +173,7 @@ export function ChatPanel({
                 type="button"
                 disabled={isLoading}
                 onClick={() => onSendMessage(item.prompt, item.categoryId)}
-                className="shrink-0 whitespace-nowrap rounded-lg border border-[#DDD1BE] bg-[#FAF6F0] px-3 py-1.5 text-[12.5px] font-medium text-[#2B1D14] transition-colors duration-150 hover:border-[#8B5A34] hover:bg-[#F3ECE1] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#8B5A34]"
+                className="flex min-h-[40px] min-w-0 items-center justify-center rounded-lg border border-[#DDD1BE] bg-[#FAF6F0] px-2.5 py-2 text-center text-[12px] font-medium leading-tight text-[#2B1D14] transition-colors duration-150 hover:border-[#8B5A34] hover:bg-[#F3ECE1] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#8B5A34] sm:min-h-0 sm:shrink-0 sm:whitespace-nowrap sm:px-3 sm:py-1.5 sm:text-[12.5px]"
               >
                 {item.label}
               </button>
@@ -195,17 +195,17 @@ export function ChatPanel({
               onChange={(e) => onInputChange(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isLoading}
-              placeholder="Напишите о вкусе, способе приготовления, подписке или доставке…"
-              className="max-h-[120px] min-h-[36px] flex-1 resize-none bg-transparent px-3 py-[7px] text-[14px] leading-[1.45] text-[#2B1D14] placeholder:text-[#968272] focus:outline-none disabled:opacity-60"
+              placeholder="Напишите вопрос о кофе…"
+              className="max-h-[120px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent px-2.5 py-[7px] text-[15px] leading-[1.45] text-[#2B1D14] placeholder:text-[#968272] focus:outline-none disabled:opacity-60 sm:min-h-[36px] sm:px-3 sm:text-[14px]"
             />
             <button
               type="submit"
               disabled={isLoading || !inputValue.trim()}
               aria-label="Отправить сообщение"
-              className="flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#2B1D14] px-3.5 text-[13px] font-semibold text-[#FAF6F0] transition-colors duration-150 hover:bg-[#462F20] disabled:cursor-not-allowed disabled:bg-[#EAE1D3] disabled:text-[#8B7767] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#2B1D14] text-[13px] font-semibold text-[#FAF6F0] transition-colors duration-150 hover:bg-[#462F20] disabled:cursor-not-allowed disabled:bg-[#EAE1D3] disabled:text-[#8B7767] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34] sm:h-9 sm:w-auto sm:px-3.5"
             >
               <span className="hidden sm:inline">Отправить</span>
-              <SendHorizontal className="h-3.5 w-3.5" />
+              <SendHorizontal className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           </form>
         </div>

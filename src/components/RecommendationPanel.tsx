@@ -82,20 +82,20 @@ export function RecommendationPanel({
   return (
     <aside
       aria-label="Карточка рекомендации или подписки"
-      className="flex h-full min-h-0 flex-col bg-[#F3ECE1]/60 px-5 py-6 lg:border-l lg:border-[#E2D6C3]"
+      className="flex h-full min-h-0 flex-col bg-[#F3ECE1]/60 px-3.5 py-4 sm:px-5 sm:py-6 lg:border-l lg:border-[#E2D6C3]"
     >
       {/* Clean segmented control */}
       <div
         role="tablist"
         aria-label="Режим карточки"
-        className="mb-5 flex shrink-0 rounded-xl border border-[#E2D6C3] bg-[#EAE0D0] p-1"
+        className="mb-4 grid shrink-0 grid-cols-2 rounded-xl border border-[#E2D6C3] bg-[#EAE0D0] p-1 sm:mb-5"
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'recommendation'}
           onClick={() => onTabChange('recommendation')}
-          className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#8B5A34] ${
+          className={`min-h-[40px] min-w-0 truncate whitespace-nowrap rounded-lg px-2 py-2 text-[12.5px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#8B5A34] sm:px-3 sm:text-[13px] ${
             activeTab === 'recommendation'
               ? 'bg-[#FFFDF9] text-[#2B1D14] shadow-xs'
               : 'text-[#6C5849] hover:text-[#2B1D14]'
@@ -108,7 +108,7 @@ export function RecommendationPanel({
           role="tab"
           aria-selected={activeTab === 'subscription'}
           onClick={() => onTabChange('subscription')}
-          className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#8B5A34] ${
+          className={`min-h-[40px] min-w-0 truncate whitespace-nowrap rounded-lg px-2 py-2 text-[12.5px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#8B5A34] sm:px-3 sm:text-[13px] ${
             activeTab === 'subscription'
               ? 'bg-[#FFFDF9] text-[#2B1D14] shadow-xs'
               : 'text-[#6C5849] hover:text-[#2B1D14]'
@@ -179,7 +179,7 @@ export function RecommendationPanel({
                 <button
                   type="button"
                   onClick={() => onAskPrompt(SUBSCRIPTION_SPOTLIGHT.actionPrompt, 'subscription')}
-                  className="mt-5 flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#2B1D14] px-4 py-3 text-[13.5px] font-semibold text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+                  className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2B1D14] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
                 >
                   <span>{SUBSCRIPTION_SPOTLIGHT.actionLabel}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
@@ -235,7 +235,7 @@ export function RecommendationPanel({
                   onClick={() =>
                     onAskPrompt(`Расскажите подробнее про: ${recommendation.title}`)
                   }
-                  className="mt-5 flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#2B1D14] px-4 py-3 text-[13.5px] font-semibold text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+                  className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2B1D14] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
                 >
                   <span>Уточнить детали</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
@@ -264,7 +264,7 @@ export function RecommendationPanel({
                   onClick={() =>
                     onAskPrompt(activeCategory.actionPrompt, activeCategory.id)
                   }
-                  className="mt-5 flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#2B1D14] px-4 py-3 text-[13.5px] font-semibold text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+                  className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2B1D14] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
                 >
                   <span>{activeCategory.actionLabel}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />

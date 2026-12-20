@@ -214,16 +214,16 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#FAF6F0] text-[#2B1D14]">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#FAF6F0] text-[#2B1D14]">
       {/* Top Bar Contract: Brand wordmark — concise single-line nav links — 1 primary action */}
-      <header className="flex h-16 shrink-0 items-center justify-between gap-8 border-b border-[#E2D6C3] bg-[#FFFDF9] px-5 sm:px-7">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2.5 border-b border-[#E2D6C3] bg-[#FFFDF9] px-3.5 sm:h-16 sm:gap-8 sm:px-7">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             setMobilePane('chat');
           }}
-          className="font-display shrink-0 whitespace-nowrap text-[24px] font-semibold tracking-tight text-[#2B1D14] sm:text-[26px]"
+          className="font-display min-w-0 truncate text-[19px] font-semibold tracking-tight text-[#2B1D14] min-[390px]:text-[21px] sm:shrink-0 sm:whitespace-nowrap sm:text-[26px]"
         >
           Кофейный консультант
         </a>
@@ -280,7 +280,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleResetConversation}
-            className="shrink-0 whitespace-nowrap rounded-lg bg-[#2B1D14] px-4 py-2 text-[13px] font-semibold text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+            className="min-h-[36px] shrink-0 whitespace-nowrap rounded-lg bg-[#2B1D14] px-3 py-1.5 text-[12px] font-semibold text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34] sm:px-4 sm:py-2 sm:text-[13px]"
           >
             Новый диалог
           </button>
@@ -288,7 +288,7 @@ export default function App() {
       </header>
 
       {/* Mobile / tablet compact pane switcher */}
-      <div className="flex shrink-0 items-center gap-1 border-b border-[#E2D6C3] bg-[#F3ECE1] p-1.5 lg:hidden">
+      <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-[#E2D6C3] bg-[#F3ECE1] p-1.5 lg:hidden">
         {(
           [
             { id: 'categories', label: 'Категории' },
@@ -300,7 +300,7 @@ export default function App() {
             key={tab.id}
             type="button"
             onClick={() => setMobilePane(tab.id)}
-            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
+            className={`min-h-[40px] min-w-0 truncate whitespace-nowrap rounded-lg px-2 py-2 text-[12.5px] font-semibold transition-colors sm:px-3 sm:text-[13px] ${
               mobilePane === tab.id
                 ? 'bg-[#FFFDF9] text-[#2B1D14] shadow-xs'
                 : 'text-[#6C5849] hover:text-[#2B1D14]'
@@ -312,9 +312,9 @@ export default function App() {
       </div>
 
       {/* Main Three-Zone Workspace */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)_356px]">
+      <main className="grid min-h-0 w-full flex-1 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)_356px]">
         {/* Zone 1: Category list */}
-        <div className={`min-h-0 ${mobilePane === 'categories' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-h-0 min-w-0 ${mobilePane === 'categories' ? 'block' : 'hidden'} lg:block`}>
           <CategorySidebar
             categories={CATEGORIES}
             activeCategory={activeCategoryId}
@@ -323,7 +323,7 @@ export default function App() {
         </div>
 
         {/* Zone 2: Conversation window */}
-        <div className={`min-h-0 ${mobilePane === 'chat' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-h-0 min-w-0 ${mobilePane === 'chat' ? 'block' : 'hidden'} lg:block`}>
           <ChatPanel
             messages={messages}
             inputValue={inputValue}
@@ -336,7 +336,7 @@ export default function App() {
         </div>
 
         {/* Zone 3: Recommended product or subscription card */}
-        <div className={`min-h-0 ${mobilePane === 'card' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-h-0 min-w-0 ${mobilePane === 'card' ? 'block' : 'hidden'} lg:block`}>
           <RecommendationPanel
             activeCategory={activeCategory}
             activeTab={spotlightTab}
