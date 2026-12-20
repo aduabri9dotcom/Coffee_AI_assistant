@@ -1,0 +1,6 @@
+{
+  "name": "Кофейный консультант",
+  "description": "Виртуальный консультант интернет-магазина свежеобжаренного кофе: подбор сорта, помола, подписки и условий заказа.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-cream: #FAF6F0;
+  --color-parchment: #F3ECE1;
+  --color-latte: #E9DEC9;
+  --color-linen: #DFD2BC;
+  --color-sand: #CDBAA0;
+  --color-mocha: #8B5A34;
+  --color-roast: #5C3D28;
+  --color-espresso: #2B1D14;
+  --color-ink-muted: #6C5849;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-cream);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Soft subtle scrollbars matching warm coffee palette */
+.coffee-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.coffee-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.coffee-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(108, 88, 73, 0.22);
+  border-radius: 9999px;
+}
+
+.coffee-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(108, 88, 73, 0.38);
+}
+
+@keyframes gentle-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-message-in {
+  animation: gentle-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes brewing-dot {
+  0%, 80%, 100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.brewing-dot {
+  animation: brewing-dot 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-message-in,
+  .brewing-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
