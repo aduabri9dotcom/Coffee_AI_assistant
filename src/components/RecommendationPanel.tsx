@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Coffee } from 'lucide-react';
+import { ArrowRight, Coffee, ExternalLink } from 'lucide-react';
 import type { CategoryItem, KnowledgeEntry, MatchedRecommendation, SheetsResponse } from '../types';
 import { COFFEE_IMAGES, SUBSCRIPTION_SPOTLIGHT } from '../data/categories';
 
@@ -44,6 +44,19 @@ function getCategoryImage(categoryText: string, fallbackImage: string): { src: s
     src: fallbackImage,
     alt: 'Свежеобжаренные зёрна кофе',
   };
+}
+
+function toSafeHttpUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function findSubscriptionEntry(entries: KnowledgeEntry[]): KnowledgeEntry | null {
@@ -199,6 +212,17 @@ export function RecommendationPanel({
                   {recommendation.summary}
                 </p>
 
+                {recommendation.sourceType === 'catalog' && recommendation.price && (
+                  <p className="mt-3 text-[15px] font-semibold tabular-nums text-[#2B1D14]">
+                    {recommendation.price}
+                    {!/250/.test(recommendation.price) && (
+                      <span className="ml-1.5 text-[12.5px] font-normal text-[#6C5849]">
+                        за 250 г
+                      </span>
+                    )}
+                  </p>
+                )}
+
                 {recommendation.tags.length > 0 && (
                   <p className="mt-3 border-t border-[#EEE5D8] pt-3 text-[12px] text-[#6C5849]">
                     {recommendation.tags.join(' · ')}
@@ -208,7 +232,9 @@ export function RecommendationPanel({
                 {recommendation.relatedItems.length > 0 && (
                   <div className="mt-4 border-t border-[#EEE5D8] pt-4">
                     <p className="mb-2 text-[12px] font-semibold text-[#6C5849]">
-                      Похожие вопросы
+                      {recommendation.sourceType === 'catalog'
+                        ? 'Другие подходящие сорта'
+                        : 'Похожие вопросы'}
                     </p>
                     <div className="space-y-2">
                       {recommendation.relatedItems.map((item, idx) => (
@@ -230,12 +256,28 @@ export function RecommendationPanel({
                   </div>
                 )}
 
+                {recommendation.sourceType === 'catalog' && toSafeHttpUrl(recommendation.productUrl) && (
+                  <a
+                    href={toSafeHttpUrl(recommendation.productUrl)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#CDBAA0] bg-[#FAF6F0] px-4 py-2.5 text-center text-[13.5px] font-semibold leading-snug text-[#2B1D14] transition-colors hover:bg-[#F3ECE1] focus-visible:outline-2 focus-visible:outline-[#8B5A34]"
+                  >
+                    <span>Перейти к товару</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                )}
+
                 <button
                   type="button"
                   onClick={() =>
                     onAskPrompt(`Расскажите подробнее про: ${recommendation.title}`)
                   }
-                  className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2B1D14] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]"
+                  className={`${
+                    recommendation.sourceType === 'catalog' && toSafeHttpUrl(recommendation.productUrl)
+                      ? 'mt-2.5'
+                      : 'mt-5'
+                  } flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2B1D14] px-4 py-3 text-center text-[13.5px] font-semibold leading-snug text-[#FAF6F0] transition-colors hover:bg-[#462F20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5A34]`}
                 >
                   <span>Уточнить детали</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />

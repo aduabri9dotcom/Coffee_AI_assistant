@@ -5,12 +5,20 @@ import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import { SYSTEM_INSTRUCTION } from './server/systemInstruction.ts';
 import {
+  buildCatalogRecommendation,
+  classifyQuestionCategory,
+  detectAnswerSource,
+  extractSpreadsheetId,
+  fetchLiveCatalog,
   fetchLiveSheetsKnowledge,
+  formatCatalogForPrompt,
   formatKnowledgeForPrompt,
   matchKnowledgeRecommendation,
-  normalizeGoogleSheetsCsvUrl,
-  saveRuntimeSheetUrl,
 } from './server/sheets.ts';
+import {
+  appendAnalyticsLog,
+  isServiceAccountConfigured,
+} from './server/sheetsLogger.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const app = express();
@@ -29,7 +37,17 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-// Downloadable CSV template matching required structure
+// Health check for Render and monitoring (exposes no secrets or spreadsheet URLs)
+app.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    sheetsConfigured: Boolean(extractSpreadsheetId()),
+    loggingConfigured: isServiceAccountConfigured(),
+  });
+});
+
+// Downloadable CSV template matching required knowledge base structure
 app.get('/api/sheets/template.csv', (_req, res) => {
   const csvContent = [
     '\uFEFFcategory,question,answer,tags',
@@ -45,13 +63,28 @@ app.get('/api/sheets/template.csv', (_req, res) => {
   res.send(csvContent);
 });
 
-// Live read of configured Google Sheet
+// Live read of configured knowledge base and catalog (never exposes private sheet URLs or logs)
 app.get('/api/sheets', async (_req, res) => {
   try {
-    const result = await fetchLiveSheetsKnowledge();
+    const [knowledge, catalog] = await Promise.all([
+      fetchLiveSheetsKnowledge(),
+      fetchLiveCatalog(),
+    ]);
     res.setHeader('Cache-Control', 'no-store');
-    res.json(result);
-  } catch (err) {
+    res.json({
+      configured: knowledge.configured,
+      source: knowledge.source,
+      sheetUrl: '',
+      csvUrl: '',
+      fetchedAt: knowledge.fetchedAt,
+      rowCount: knowledge.rowCount,
+      categories: knowledge.categories,
+      entries: knowledge.entries,
+      catalogCount: catalog.rowCount,
+      catalog: catalog.entries,
+      error: knowledge.error ? 'Не удалось обновить данные магазина.' : null,
+    });
+  } catch {
     res.status(500).json({
       configured: false,
       source: 'none',
@@ -61,45 +94,34 @@ app.get('/api/sheets', async (_req, res) => {
       rowCount: 0,
       categories: [],
       entries: [],
-      error: err instanceof Error ? err.message : 'Ошибка загрузки Google Sheets.',
+      catalogCount: 0,
+      catalog: [],
+      error: 'Ошибка загрузки данных.',
     });
   }
 });
 
-// Save & validate Google Sheets URL
-app.post('/api/sheets/config', async (req, res) => {
-  const rawUrl = typeof req.body?.sheetUrl === 'string' ? req.body.sheetUrl.trim() : '';
-  if (!rawUrl) {
-    res.status(400).json({ error: 'Введите ссылку на Google-таблицу.' });
-    return;
-  }
-
+// Live read of the «Каталог» sheet only
+app.get('/api/catalog', async (_req, res) => {
   try {
-    normalizeGoogleSheetsCsvUrl(rawUrl);
-  } catch (err) {
-    res.status(400).json({
-      error: err instanceof Error ? err.message : 'Некорректная ссылка на таблицу.',
+    const catalog = await fetchLiveCatalog();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      configured: catalog.configured,
+      fetchedAt: catalog.fetchedAt,
+      rowCount: catalog.rowCount,
+      entries: catalog.entries,
+      error: catalog.error ? 'Не удалось загрузить каталог.' : null,
     });
-    return;
+  } catch {
+    res.status(500).json({
+      configured: false,
+      fetchedAt: null,
+      rowCount: 0,
+      entries: [],
+      error: 'Ошибка загрузки каталога.',
+    });
   }
-
-  const testResult = await fetchLiveSheetsKnowledge(rawUrl);
-  if (testResult.error) {
-    res.status(422).json(testResult);
-    return;
-  }
-
-  saveRuntimeSheetUrl(rawUrl);
-  res.setHeader('Cache-Control', 'no-store');
-  res.json(testResult);
-});
-
-// Clear saved runtime Google Sheets URL
-app.delete('/api/sheets/config', async (_req, res) => {
-  saveRuntimeSheetUrl('');
-  const result = await fetchLiveSheetsKnowledge();
-  res.setHeader('Cache-Control', 'no-store');
-  res.json(result);
 });
 
 interface ChatHistoryItem {
@@ -107,10 +129,13 @@ interface ChatHistoryItem {
   content: string;
 }
 
-// Primary chat endpoint: fetches live Google Sheets data on EVERY turn
+// Primary chat endpoint: fetches live KB and live «Каталог» on EVERY turn (never passes «Логи» to Gemini)
 app.post('/api/chat', async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-  const activeCategory = typeof req.body?.activeCategory === 'string' ? req.body.activeCategory.trim() : '';
+  const activeCategory =
+    typeof req.body?.activeCategory === 'string' ? req.body.activeCategory.trim() : '';
+  const requestId =
+    typeof req.body?.requestId === 'string' ? req.body.requestId.trim().slice(0, 128) : '';
   const rawHistory: ChatHistoryItem[] = Array.isArray(req.body?.history) ? req.body.history : [];
 
   if (!message) {
@@ -119,9 +144,14 @@ app.post('/api/chat', async (req, res) => {
   }
 
   try {
-    // Always fetch fresh Google Sheets rows on every new customer request
-    const sheets = await fetchLiveSheetsKnowledge();
+    // Strictly separate sources: Knowledge Base and Catalog fetched fresh per request; Logs are never read here
+    const [sheets, catalog] = await Promise.all([
+      fetchLiveSheetsKnowledge(),
+      fetchLiveCatalog(),
+    ]);
+
     const knowledgeBlock = formatKnowledgeForPrompt(sheets.entries);
+    const catalogBlock = formatCatalogForPrompt(catalog.entries);
 
     // Build stateless multi-turn conversation replay (limit last 16 messages for clean context)
     const sanitizedHistory = rawHistory
@@ -148,7 +178,14 @@ app.post('/api/chat', async (req, res) => {
         ? `Текущая выбранная категория интерфейса: ${activeCategory}\n\n`
         : '';
 
-    const finalTurnText = `${knowledgeBlock}\n\n${categoryHint}Запрос клиента:\n${message}`;
+    const finalTurnText = [
+      knowledgeBlock,
+      '',
+      catalogBlock,
+      '',
+      `${categoryHint}Запрос клиента:\n${message}`,
+    ].join('\n');
+
     inputSteps.push({
       type: 'user_input',
       content: [{ type: 'text', text: finalTurnText }],
@@ -173,12 +210,30 @@ app.post('/api/chat', async (req, res) => {
       return;
     }
 
-    const recommendation = matchKnowledgeRecommendation(
+    const questionCategory = classifyQuestionCategory(message, activeCategory);
+    const { sourceLabel, mentionedCatalog } = detectAnswerSource(
       sheets.entries,
+      catalog.entries,
       message,
       reply,
       activeCategory
     );
+
+    const recommendation =
+      buildCatalogRecommendation(mentionedCatalog) ||
+      matchKnowledgeRecommendation(sheets.entries, message, reply, activeCategory);
+
+    // Non-blocking append-only analytics write to «Логи» in RAW mode
+    const spreadsheetId = extractSpreadsheetId();
+    if (spreadsheetId) {
+      await appendAnalyticsLog({
+        spreadsheetId,
+        requestId,
+        question: message,
+        category: questionCategory,
+        answerSource: sourceLabel,
+      });
+    }
 
     res.setHeader('Cache-Control', 'no-store');
     res.json({
@@ -188,16 +243,20 @@ app.post('/api/chat', async (req, res) => {
         configured: sheets.configured,
         rowCount: sheets.rowCount,
         fetchedAt: sheets.fetchedAt,
-        error: sheets.error,
+        error: sheets.error ? 'unavailable' : null,
         source: sheets.source,
       },
     });
   } catch (err) {
     const messageText = err instanceof Error ? err.message : 'Ошибка обращения к модели Gemini.';
-    let userFacingError = messageText;
+    let userFacingError = 'Не удалось получить ответ от консультанта. Попробуйте ещё раз.';
     let statusCode = 502;
 
-    if (messageText.includes('API_KEY_INVALID') || messageText.includes('PERMISSION_DENIED') || messageText.includes('GEMINI_API_KEY')) {
+    if (
+      messageText.includes('API_KEY_INVALID') ||
+      messageText.includes('PERMISSION_DENIED') ||
+      messageText.includes('GEMINI_API_KEY')
+    ) {
       statusCode = 403;
       userFacingError = 'Ошибка ключа API Gemini. Проверьте настройку ключа в разделе Settings > Secrets.';
     } else if (messageText.includes('RESOURCE_EXHAUSTED') || messageText.includes('429')) {
@@ -245,7 +304,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

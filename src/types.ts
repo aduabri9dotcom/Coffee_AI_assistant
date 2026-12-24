@@ -37,6 +37,15 @@ export interface KnowledgeEntry {
   tags: string;
 }
 
+export interface CatalogEntry {
+  id: number;
+  name: string;
+  country: string;
+  flavorProfile: string;
+  price: string;
+  productUrl: string;
+}
+
 export interface SheetsResponse {
   configured: boolean;
   source: 'env' | 'saved' | 'none';
@@ -46,20 +55,30 @@ export interface SheetsResponse {
   rowCount: number;
   categories: string[];
   entries: KnowledgeEntry[];
+  catalogCount?: number;
+  catalog?: CatalogEntry[];
   error: string | null;
 }
 
 export interface MatchedRecommendation {
+  sourceType?: 'knowledge' | 'catalog';
   category: string;
   title: string;
   summary: string;
   tags: string[];
+  country?: string;
+  price?: string;
+  flavorProfile?: string;
+  productUrl?: string;
   matchedFromSheet: boolean;
   relatedItems: Array<{
     category: string;
     question: string;
     answer: string;
     tags: string;
+    country?: string;
+    price?: string;
+    productUrl?: string;
   }>;
 }
 

@@ -5,8 +5,22 @@ interface RichTextProps {
   inverted?: boolean;
 }
 
+function toSafeHttpUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function renderInline(line: string, keyPrefix: string, inverted?: boolean): React.ReactNode[] {
-  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  const tokenRegex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+  const parts = line.split(tokenRegex);
+
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
@@ -18,6 +32,30 @@ function renderInline(line: string, keyPrefix: string, inverted?: boolean): Reac
         </strong>
       );
     }
+
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (linkMatch) {
+      const safeUrl = toSafeHttpUrl(linkMatch[2]);
+      if (safeUrl) {
+        return (
+          <a
+            key={`${keyPrefix}-a-${idx}`}
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={
+              inverted
+                ? 'underline decoration-[#E9DEC9]/70 underline-offset-2 text-[#FFFDF9] hover:text-[#E9DEC9]'
+                : 'font-medium underline decoration-[#8B5A34]/60 underline-offset-2 text-[#5C3D28] hover:text-[#2B1D14]'
+            }
+          >
+            {linkMatch[1]}
+          </a>
+        );
+      }
+      return <React.Fragment key={`${keyPrefix}-lt-${idx}`}>{linkMatch[1]}</React.Fragment>;
+    }
+
     return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
   });
 }

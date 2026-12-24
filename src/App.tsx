@@ -111,6 +111,11 @@ export default function App() {
       const categoryLabel =
         CATEGORIES.find((c) => c.id === targetCategoryId)?.title ?? 'Все темы';
 
+      const requestId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
       try {
         const response = await fetch('/api/chat', {
           method: 'POST',
@@ -119,6 +124,7 @@ export default function App() {
             message: textToSend,
             activeCategory: targetCategoryId === 'all' ? 'all' : categoryLabel,
             history: historyPayload,
+            requestId,
           }),
         });
 
